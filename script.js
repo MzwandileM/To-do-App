@@ -139,7 +139,7 @@ function displayTask() {
                                     data-action="active"
                                     title="Move to in progress"
                                 >
-                                    ✓
+                                    <i class="bx bx-play" aria-hidden="true"></i>
                                 </button>
                             `
                         : ""
@@ -152,7 +152,7 @@ function displayTask() {
                                     data-action="complete"
                                     title="Complete task"
                                 >
-                                    ✓
+                                    <i class="bx bx-check" aria-hidden="true"></i>
                                 </button>
                             `
                         : ""
@@ -165,7 +165,7 @@ function displayTask() {
                                     data-action="active"
                                     title="Move back to in progress"
                                 >
-                                    ↩
+                                    <i class="bx bx-undo" aria-hidden="true"></i>
                                 </button>
                             `
                         : ""
@@ -175,14 +175,14 @@ function displayTask() {
                         data-action="edit"
                         title="Edit task"
                     >
-                        ✎
+                        <i class="bx bx-pencil" aria-hidden="true"></i>
                     </button>
                     <button
                         class="action-btn delete-btn"
                         data-action="delete"
                         title="Delete task"
                     >
-                        🗑
+                        <i class="bx bx-trash" aria-hidden="true"></i>
                     </button>
                 </div>
             </li>
@@ -268,13 +268,13 @@ function displayNotes() {
                             data-note-action="edit"
                             title="Edit note"
                         >
-                            ✎
+                            <i class="bx bx-pencil" aria-hidden="true"></i>
                         </button>
                         <button
                             data-note-action="delete"
                             title="Delete note"
                         >
-                            🗑
+                            <i class="bx bx-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -306,7 +306,8 @@ function updateDescriptionField() {
     const input = document.createElement("input");
     input.type = "text";
     input.id = "task_desc";
-    input.placeholder = "Add details....";
+    input.autocomplete = "off";
+    input.placeholder = "Add details (optional)";
     currentField.replaceWith(input);
   }
 }
@@ -324,10 +325,12 @@ function updateFormForCurrentView() {
       editingType === "note" ? "Update Note" : "Add Note";
   } else {
     descriptionLabel.textContent = "Description";
-    taskTitle.placeholder = "What's needs to be done";
+    taskTitle.placeholder = "What needs to be done?";
     addTaskBtn.textContent =
       editingType === "task" ? "Update Task" : "Add Task";
   }
+  document.getElementById("formHeading").textContent =
+    currentView === "notes" ? "Capture a note" : "Plan your day";
   updateDescriptionField();
 }
 
@@ -339,7 +342,8 @@ function handleFormSubmit(event) {
   event.preventDefault();
   const title = taskTitle.value.trim();
   const description = getTaskDesc().value.trim();
-  if (title === "" || description === "") {
+  // A task only needs a title; a note also needs some text
+  if (title === "" || (currentView === "notes" && description === "")) {
     return;
   }
   // UPDATE EXISTING ITEM
@@ -432,10 +436,28 @@ function editTask(id) {
 }
 
 // ======================================================
+// CANCEL AN EDIT IF THAT ITEM IS DELETED
+// ======================================================
+
+function resetIfEditing(id) {
+  if (editingId !== id) {
+    return;
+  }
+  editingId = null;
+  editingType = null;
+  clearForm();
+  updateFormForCurrentView();
+}
+
+// ======================================================
 // DELETE TASK
 // ======================================================
 
-function removeTask(id) {
+async function removeTask(id) {
+  if (!(await confirmDelete("task"))) {
+    return;
+  }
+  resetIfEditing(id);
   tasks = tasks.filter((task) => {
     return task.id !== id;
   });
@@ -490,7 +512,11 @@ function editNote(id) {
 // DELETE NOTE
 // ======================================================
 
-function deleteNote(id) {
+async function deleteNote(id) {
+  if (!(await confirmDelete("note"))) {
+    return;
+  }
+  resetIfEditing(id);
   notes = notes.filter((note) => {
     return note.id !== id;
   });
